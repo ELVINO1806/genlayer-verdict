@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verdict — the on-chain claim court</title>
+<meta name="description" content="Submit a claim and a source URL. GenLayer validators read the live page and rule SUPPORTED, REFUTED or UNCLEAR, on-chain.">
+<style>
+  :root{--bg:#0e0f13;--card:#171922;--line:#262a38;--text:#eceef4;--muted:#9aa1b5;--accent:#7c6cff;--ok:#2fbf71;--bad:#e5534b;--warn:#d9a13b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:860px;margin:0 auto;padding:40px 20px 80px}
+  h1{font-size:44px;margin:0 0 6px;letter-spacing:-.02em}
+  .tag{color:var(--muted);margin:0 0 8px;font-size:18px}
+  .meta{color:var(--muted);font-size:13px;word-break:break-all}
+  .meta a{color:var(--accent)}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:26px}
+  h2{margin:0 0 14px;font-size:20px}
+  label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px}
+  input,textarea{width:100%;background:#10121a;border:1px solid var(--line);border-radius:9px;color:var(--text);padding:11px 12px;font:inherit}
+  textarea{min-height:76px;resize:vertical}
+  button{background:var(--accent);color:#fff;border:0;border-radius:9px;padding:12px 20px;font:inherit;font-weight:600;cursor:pointer;margin-top:18px}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  #status{margin-top:14px;color:var(--muted);font-size:14px;white-space:pre-wrap;word-break:break-word}
+  .claim{border-top:1px solid var(--line);padding:16px 0}
+  .claim:first-of-type{border-top:0}
+  .badge{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;padding:3px 10px;border-radius:999px;border:1px solid}
+  .SUPPORTED{color:var(--ok);border-color:var(--ok)}
+  .REFUTED{color:var(--bad);border-color:var(--bad)}
+  .UNCLEAR{color:var(--warn);border-color:var(--warn)}
+  .claim p{margin:8px 0 4px}
+  .why{color:var(--muted)}
+  .small{color:var(--muted);font-size:13px;word-break:break-all}
+  .small a{color:var(--accent)}
+  .how{color:var(--muted)}
+  .how li{margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Verdict</h1>
+  <p class="tag">The on-chain claim court. Screenshots can be faked. A ruling by decentralized AI validators reading the live source cannot.</p>
+  <p class="meta">Intelligent Contract on GenLayer Studionet (chain 61999):
+    <a id="contractLink" href="#" target="_blank" rel="noopener"></a></p>
+
+  <section>
+    <h2>Put a claim on trial</h2>
+    <label for="claim">The claim (8–500 characters)</label>
+    <textarea id="claim" maxlength="500" placeholder="e.g. This project says its mainnet launches in March 2027"></textarea>
+    <label for="url">Source URL the validators should read live</label>
+    <input id="url" type="url" maxlength="500" placeholder="https://…">
+    <div class="row">
+      <button id="connect" class="ghost" type="button">Connect wallet</button>
+      <button id="submit" type="button" disabled>Submit for verdict</button>
+    </div>
+    <div id="status">The board below is public and needs no wallet. Submitting needs a browser wallet on GenLayer Studionet (chain 61999); test GEN comes from the Studio faucet.</div>
+  </section>
+
+  <section>
+    <h2>How a ruling happens</h2>
+    <ol class="how">
+      <li>You submit a claim and one source URL. Both go on-chain exactly as written.</li>
+      <li>Every GenLayer validator independently fetches the live page and judges the claim against what the page actually says.</li>
+      <li>Validators must agree on the verdict word — SUPPORTED, REFUTED or UNCLEAR — under the contract's equivalence principle. Wording may differ, the ruling may not.</li>
+      <li>The verdict, one-sentence reasoning, submitter and timestamp are stored in the contract for anyone to check. Nothing can be edited afterwards.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Verdict board <span class="small" id="count"></span></h2>
+    <div id="board"><p class="why">Loading verdicts from the contract…</p></div>
+    <button id="refresh" class="ghost" type="button">Refresh board</button>
+  </section>
+</main>
+
+<script type="importmap">
+{"imports":{
+  "genlayer-js":"https://esm.sh/genlayer-js@2.2.0",
+  "genlayer-js/chains":"https://esm.sh/genlayer-js@2.2.0/chains"
+}}
+</script>
+<script type="module">
+import { createClient } from "genlayer-js";
+import { studionet } from "genlayer-js/chains";
+
+const CONTRACT = "0xcf3a6A24D65B69112b0E12DEc2F9f39A56892000";
+const EXPLORER = "https://explorer-studio.genlayer.com";
+const $ = id => document.getElementById(id);
+$("contractLink").textContent = CONTRACT;
+$("contractLink").href = EXPLORER + "/address/" + CONTRACT;
+
+const readClient = createClient({ chain: studionet });
+let account = null;
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const setStatus = t => { $("status").textContent = t; };
+
+async function loadBoard() {
+  try {
+    const [count, recent] = await Promise.all([
+      readClient.readContract({ address: CONTRACT, functionName: "count", args: [] }),
+      readClient.readContract({ address: CONTRACT, functionName: "get_recent", args: [20] }),
+    ]);
+    const rows = typeof recent === "string" ? JSON.parse(recent) : recent;
+    $("count").textContent = `— ${count} ruling${String(count) === "1" ? "" : "s"} on-chain`;
+    $("board").innerHTML = rows.length ? rows.map(r => `
+      <article class="claim">
+        <span class="badge ${esc(r.verdict)}">${esc(r.verdict)}</span>
+        <p>${esc(r.claim)}</p>
+        <p class="why">${esc(r.reasoning)}</p>
+        <p class="small">Source: <a href="${esc(r.source_url)}" target="_blank" rel="noopener noreferrer">${esc(r.source_url)}</a><br>
+        Claim #${esc(r.id)} · submitted by ${esc(r.submitter)} · ${esc(r.submitted_at)}</p>
+      </article>`).join("")
+      : `<p class="why">No verdicts yet. Yours could be the first.</p>`;
+  } catch (e) {
+    $("board").innerHTML = `<p class="why">Could not read the contract right now (${esc(e.message || e)}). Hit refresh in a moment.</p>`;
+  }
+}
+
+$("refresh").onclick = loadBoard;
+loadBoard();
+
+$("connect").onclick = async () => {
+  if (!window.ethereum) {
+    setStatus("No browser wallet found. Install MetaMask (or any EIP-1193 wallet), then connect. The board above stays readable without one.");
+    return;
+  }
+  try {
+    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+    account = accounts[0];
+    try {
+      await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0xf22f" }] });
+    } catch (e) {
+      if (e.code === 4902) {
+        await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{
+          chainId: "0xf22f", chainName: "GenLayer Studionet",
+          nativeCurrency: { name: "GEN", symbol: "GEN", decimals: 18 },
+          rpcUrls: ["https://studio.genlayer.com/api"],
+          blockExplorerUrls: [EXPLORER],
+        }]});
+      } else throw e;
+    }
+    $("connect").textContent = "Connected: " + account.slice(0, 6) + "…" + account.slice(-4);
+    $("submit").disabled = false;
+    setStatus("Wallet connected on Studionet. Write your claim, paste the source, submit. Validators usually rule within a minute.");
+  } catch (e) {
+    setStatus("Connect failed: " + (e.message || e));
+  }
+};
+
+$("submit").onclick = async () => {
+  const claim = $("claim").value.trim();
+  const url = $("url").value.trim();
+  if (claim.length < 8) return setStatus("The claim needs at least 8 characters.");
+  if (!/^https?:\/\//.test(url)) return setStatus("The source must be an http(s) URL.");
+  $("submit").disabled = true;
+  try {
+    const client = createClient({ chain: studionet, account, provider: window.ethereum });
+    setStatus("Estimating fees (the contract simulates your claim first)…");
+    const est = await client.estimateTransactionFeesForWrite({
+      address: CONTRACT, functionName: "submit_claim", args: [claim, url],
+    });
+    const fees = { distribution: est.distribution, feeValue: est.feeValue ?? est.fee_value };
+    if (est.messageAllocations) fees.messageAllocations = est.messageAllocations;
+    setStatus("Confirm the transaction in your wallet…");
+    const hash = await client.writeContract({
+      address: CONTRACT, functionName: "submit_claim", args: [claim, url], value: 0n, fees,
+    });
+    setStatus(`Transaction sent: ${hash}\nValidators are fetching the source and ruling. This can take a minute…`);
+    if (client.waitForDecision) await client.waitForDecision({ hash });
+    else await client.waitForTransactionReceipt({ hash, waitUntil: "decided" });
+    setStatus(`Decided. Transaction ${hash} — see it at ${EXPLORER}/tx/${hash}\nRefreshing the board…`);
+    await loadBoard();
+    setStatus(`Done. Your verdict is on the board below and stored in the contract. Transaction: ${EXPLORER}/tx/${hash}`);
+  } catch (e) {
+    setStatus("Submission failed before a verdict was stored: " + (e.message || e) + "\nNothing was recorded. Check your Studionet GEN balance and try again.");
+  } finally {
+    $("submit").disabled = false;
+  }
+};
+</script>
+</body>
+</html>

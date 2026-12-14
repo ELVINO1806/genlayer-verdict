@@ -1,0 +1,14 @@
+{
+  "network": "GenLayer Studionet",
+  "chain_id": 61999,
+  "rpc": "https://studio.genlayer.com/api",
+  "contract": "0xcf3a6A24D65B69112b0E12DEc2F9f39A56892000",
+  "deploy_tx": "0x5eae83dea5d44fdc3c7528be1edf51d475b3fbae6e0734c304e779a9b389f0ff",
+  "claim_txs": [
+    "0xae4ad70a37e0c142412aefb4c7cd07083470d4f3a6beaac73a0f03ef034ffaf6",
+    "0xc9d6efc6ee68fa471f3b9dd10ce9d04d8088763f969939c070cc4a36bbdd62d3"
+  ],
+  "note": "First deploy 0xb3fA8fC23E0fdE5738408B34de88AB09E4FE42Cb was superseded after fixing prompt_comparative kwarg principle= (was criteria=).",
+  "count": "2",
+  "recent": "[{\"id\": 1, \"claim\": \"Example.com is an online shoe store with prices and a checkout\", \"source_url\": \"https://example.com\", \"submitter\": \"0x897b4EE1fe78451ec3B7f7e7737dE3F9F71dB6Ce\", \"verdict\": \"REFUTED\", \"reasoning\": \"The page says the domain is for documentation examples and is not a service, with no mention of shoes, prices, or checkout, so it contradicts the claim that it is an online shoe store.\", \"submitted_at\": \"2026-12-14T15:11:01.988803Z\"}, {\"id\": 0, \"claim\": \"Example.com says the domain is for use in illustrative examples in documents\", \"source_url\": \"https://example.com\", \"submitter\": \"0x897b4EE1fe78451ec3B7f7e7737dE3F9F71dB6Ce\", \"verdict\": \"SUPPORTED\", \"reasoning\": \"The page states the domain is for use in documentation examples without needing permission.\", \"submitted_at\": \"2026-12-14T15:09:02.831364Z\"}]"
+}
