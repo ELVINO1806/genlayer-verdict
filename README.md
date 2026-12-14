@@ -4,6 +4,9 @@ Submit a claim and a source URL. GenLayer validators fetch the live page,
 judge the claim against what the page actually says, and store the ruling
 on-chain where nobody can edit it afterwards.
 
+**Live app:** https://elvino1806.github.io/genlayer-verdict/
+**Source:** https://github.com/ELVINO1806/genlayer-verdict
+
 **Live contract (GenLayer Studionet, chain 61999):**
 `0xcf3a6A24D65B69112b0E12DEc2F9f39A56892000`
 Explorer: https://explorer-studio.genlayer.com/address/0xcf3a6A24D65B69112b0E12DEc2F9f39A56892000
