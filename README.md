@@ -8,8 +8,8 @@ on-chain where nobody can edit it afterwards.
 **Source:** https://github.com/ELVINO1806/genlayer-verdict
 
 **Live contract (GenLayer Studionet, chain 61999):**
-`0xcf3a6A24D65B69112b0E12DEc2F9f39A56892000`
-Explorer: https://explorer-studio.genlayer.com/address/0xcf3a6A24D65B69112b0E12DEc2F9f39A56892000
+`0xf13Ea3D14FE42D9FA1f29b9654A79BC58BCCEe43`
+Explorer: https://explorer-studio.genlayer.com/address/0xf13Ea3D14FE42D9FA1f29b9654A79BC58BCCEe43
 
 ## The trust problem
 
@@ -54,17 +54,23 @@ source, one ruling — small enough that validators genuinely re-derive it.
 
 ## Proof it runs
 
-Deployed 14 Dec 2026 on Studionet. Deploy tx
-`0x5eae83dea5d44fdc3c7528be1edf51d475b3fbae6e0734c304e779a9b389f0ff`.
+Redeployed 23 Dec 2026 on Studionet after the prompt construction was
+changed to one-pass interpolation: the claim, source URL and page text are
+inserted exactly once, so a literal `{url}` or `{page}` inside a submitted
+value stays literal and is never rewritten by a later substitution pass.
+Validators rule on the statement as submitted, and the contract publishes
+the verdict against the original claim. Deploy tx
+`0x2dae4d698c9e48ffae26636a6e29984fd91e23dac8a8b223fc17bde261001605`.
 
-Two real claims already ruled and stored:
+Live demo claim already ruled and stored:
 
-- Claim #0 — "Example.com says the domain is for use in illustrative examples
-  in documents" (https://example.com) → **SUPPORTED**, tx
-  `0xae4ad70a37e0c142412aefb4c7cd07083470d4f3a6beaac73a0f03ef034ffaf6`
-- Claim #1 — "Example.com is an online shoe store with prices and a checkout"
-  (https://example.com) → **REFUTED**, tx
-  `0xc9d6efc6ee68fa471f3b9dd10ce9d04d8088763f969939c070cc4a36bbdd62d3`
+- Claim #0 — "The page at {url} says this domain is for use in illustrative
+  examples in documents, and the literal text {page} is part of this claim"
+  (https://example.com) → **SUPPORTED**, tx
+  `0x95edf0cd5886ed0a9fd214c67ea072f6253ce43c8ec6aaeba4aaf6ef3bffacbb`
+
+The stored record keeps the claim exactly as submitted, literal `{url}`
+and `{page}` included.
 
 `deployment.json` records the addresses and the stored board state.
 
@@ -98,7 +104,7 @@ Studio. State lands in `deployment.json`.
 ## Verify it yourself (steward path)
 
 1. Open the website and read the verdict board. No wallet needed. Expected:
-   at least the two example.com rulings above, SUPPORTED and REFUTED.
+   at least the literal-{url}/{page} demo ruling above, SUPPORTED.
 2. Open the contract on the explorer link above and compare the stored
    claims with the board. Expected: same claims, verdicts and timestamps.
 3. Connect a browser wallet, let the site switch it to Studionet (61999),
